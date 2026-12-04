@@ -57,6 +57,14 @@ async def project_websocket(
                 position = int(data.get("position", 0))
                 db = SessionLocal()
                 try:
+                    proj = (
+                        db.query(Project)
+                        .options(joinedload(Project.members))
+                        .filter(Project.id == project_id)
+                        .first()
+                    )
+                    if not proj or proj.member_role(user_info["id"]) == "viewer":
+                        continue
                     task = db.query(Task).filter(Task.id == task_id, Task.project_id == project_id).first()
                     if task:
                         moved = move_task_in_db(db, task, status, position)

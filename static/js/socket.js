@@ -11,9 +11,14 @@ export class ProjectSocket {
     const token = localStorage.getItem("token");
     if (!token || !this.projectId) return;
 
+    this.handlers?.onStatusChange?.("reconnecting");
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
     const url = `${protocol}//${window.location.host}/ws/projects/${this.projectId}?token=${encodeURIComponent(token)}`;
     this.ws = new WebSocket(url);
+
+    this.ws.onopen = () => {
+      this.handlers?.onStatusChange?.("connected");
+    };
 
     this.ws.onmessage = (event) => {
       try {
@@ -24,9 +29,16 @@ export class ProjectSocket {
       }
     };
 
+    this.ws.onerror = () => {
+      this.handlers?.onStatusChange?.("disconnected");
+    };
+
     this.ws.onclose = () => {
       if (!this.closedByUser) {
+        this.handlers?.onStatusChange?.("reconnecting");
         this.reconnectTimer = setTimeout(() => this.connect(), 2500);
+      } else {
+        this.handlers?.onStatusChange?.("disconnected");
       }
     };
   }

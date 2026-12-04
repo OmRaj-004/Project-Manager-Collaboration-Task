@@ -1,11 +1,13 @@
 import { authAPI, projectAPI } from "./api.js";
 import { AdminController } from "./admin.js";
 import { BoardController } from "./board.js";
-import { escapeHtml } from "./modal.js";
+import { escapeHtml, showToast } from "./ui.js";
 
 const state = {
   user: null,
   authMode: "login",
+  projects: [],
+  projectFilter: "",
 };
 
 const authView = document.getElementById("auth-view");
@@ -14,12 +16,15 @@ const adminView = document.getElementById("admin-view");
 const projectView = document.getElementById("project-view");
 
 const authTitle = document.getElementById("auth-title");
+const authSubtitle = document.getElementById("auth-subtitle");
 const authForm = document.getElementById("auth-form");
 const authError = document.getElementById("auth-error");
 const nameGroup = document.getElementById("name-group");
 const authName = document.getElementById("auth-name");
 const authEmail = document.getElementById("auth-email");
 const authPassword = document.getElementById("auth-password");
+const togglePasswordBtn = document.getElementById("toggle-password-btn");
+const passwordHint = document.getElementById("password-hint");
 const authSubmit = document.getElementById("auth-submit");
 const authSwitchText = document.getElementById("auth-switch-text");
 const authSwitchBtn = document.getElementById("auth-switch-btn");
@@ -28,6 +33,8 @@ const welcomeText = document.getElementById("welcome-text");
 const openAdminBtn = document.getElementById("open-admin-btn");
 const dashError = document.getElementById("dash-error");
 const projectsGrid = document.getElementById("projects-grid");
+const projectSearchInput = document.getElementById("project-search-input");
+const createProjectBtn = document.getElementById("create-project-btn");
 
 const board = new BoardController({
   getUser: () => state.user,
@@ -57,12 +64,15 @@ function resetAuthForm() {
   authName.value = "";
   authEmail.value = "";
   authPassword.value = "";
+  authPassword.type = "password";
+  togglePasswordBtn.textContent = "Show";
   authError.classList.add("hidden");
 }
 
 function logout() {
   localStorage.removeItem("token");
   state.user = null;
+  state.projects = [];
   board.cleanup();
   resetAuthForm();
   navigate("#/login");
@@ -72,23 +82,34 @@ function navigate(hash) {
   window.location.hash = hash;
 }
 
-// Auth toggle
+togglePasswordBtn.addEventListener("click", () => {
+  const isHidden = authPassword.type === "password";
+  authPassword.type = isHidden ? "text" : "password";
+  togglePasswordBtn.textContent = isHidden ? "Hide" : "Show";
+  togglePasswordBtn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+});
+
 authSwitchBtn.addEventListener("click", () => {
   state.authMode = state.authMode === "login" ? "register" : "login";
   const isReg = state.authMode === "register";
   authTitle.textContent = isReg ? "Create Account" : "Sign In";
+  authSubtitle.textContent = isReg
+    ? "Start collaborating with your team"
+    : "Access your team's Kanban workspaces";
   authSubmit.textContent = isReg ? "Create account" : "Sign in";
   authSwitchText.textContent = isReg ? "Already have an account?" : "Don't have an account?";
   authSwitchBtn.textContent = isReg ? "Sign in" : "Sign up";
   nameGroup.classList.toggle("hidden", !isReg);
+  passwordHint.classList.toggle("hidden", !isReg);
   authName.required = isReg;
   authError.classList.add("hidden");
 });
 
-document.getElementById("auth-form").addEventListener("submit", async (e) => {
+authForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   authError.classList.add("hidden");
   authSubmit.disabled = true;
+  authSubmit.textContent = "Please wait...";
 
   try {
     const email = authEmail.value.trim();
@@ -108,11 +129,17 @@ document.getElementById("auth-form").addEventListener("submit", async (e) => {
     authError.classList.remove("hidden");
   } finally {
     authSubmit.disabled = false;
+    authSubmit.textContent = state.authMode === "register" ? "Create account" : "Sign in";
   }
 });
 
 // Dashboard
 document.getElementById("dash-logout-btn").addEventListener("click", logout);
+
+projectSearchInput.addEventListener("input", (e) => {
+  state.projectFilter = e.target.value.trim().toLowerCase();
+  renderProjectsGrid();
+});
 
 document.getElementById("create-project-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -120,6 +147,7 @@ document.getElementById("create-project-form").addEventListener("submit", async 
   const nameInput = document.getElementById("project-name-input");
   const descInput = document.getElementById("project-desc-input");
 
+  createProjectBtn.disabled = true;
   try {
     await projectAPI.create({
       name: nameInput.value.trim(),
@@ -127,48 +155,74 @@ document.getElementById("create-project-form").addEventListener("submit", async 
     });
     nameInput.value = "";
     descInput.value = "";
+    showToast("Project created", "success");
     await loadDashboard();
   } catch (err) {
     dashError.textContent = err.message;
     dashError.classList.remove("hidden");
+  } finally {
+    createProjectBtn.disabled = false;
   }
 });
 
+function renderProjectsGrid() {
+  const q = state.projectFilter;
+  const filtered = state.projects.filter(
+    (p) =>
+      !q ||
+      p.name.toLowerCase().includes(q) ||
+      (p.description || "").toLowerCase().includes(q)
+  );
+
+  if (!filtered.length) {
+    projectsGrid.innerHTML = `
+      <div class="empty-state">
+        <h3>${q ? "No matching projects" : "No projects yet"}</h3>
+        <p>${q ? "Try a different search term." : "Create your first project above to open a Kanban workspace."}</p>
+      </div>`;
+    return;
+  }
+
+  projectsGrid.innerHTML = filtered
+    .map((p) => {
+      const myMember = p.members?.find((m) => m.user_id === state.user?.id);
+      const role = myMember?.role || (p.owner_id === state.user?.id ? "owner" : "member");
+      return `
+        <article class="project-card">
+          <div>
+            <div class="project-card-top">
+              <h2>${escapeHtml(p.name)}</h2>
+              <span class="badge role-${escapeHtml(role)}">${escapeHtml(role)}</span>
+            </div>
+            ${p.description ? `<p>${escapeHtml(p.description)}</p>` : `<p class="muted">No description</p>`}
+          </div>
+          <div class="project-card-footer">
+            <span class="project-meta">${p.members?.length || 1} member${(p.members?.length || 1) === 1 ? "" : "s"}</span>
+            <button class="btn btn-primary btn-sm open-project-btn" data-id="${p.id}" type="button">
+              Open Board
+            </button>
+          </div>
+        </article>`;
+    })
+    .join("");
+
+  projectsGrid.querySelectorAll(".open-project-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      navigate(`#/projects/${btn.dataset.id}`);
+    });
+  });
+}
+
 async function loadDashboard() {
   showView(dashboardView);
-  welcomeText.textContent = `Welcome back, ${state.user?.name || "User"}`;
+  welcomeText.textContent = `Signed in as ${state.user?.name || "User"}`;
   openAdminBtn.classList.toggle("hidden", !state.user?.is_admin);
   dashError.classList.add("hidden");
 
   try {
     const res = await projectAPI.list();
-    if (!res.projects.length) {
-      projectsGrid.innerHTML = `<p class="muted">No projects yet. Create one above!</p>`;
-      return;
-    }
-    projectsGrid.innerHTML = res.projects
-      .map(
-        (p) => `
-      <div class="project-card">
-        <div>
-          <h2>${escapeHtml(p.name)}</h2>
-          ${p.description ? `<p>${escapeHtml(p.description)}</p>` : ""}
-        </div>
-        <div>
-          <div class="project-meta">${p.members?.length || 1} member(s)</div>
-          <button class="btn btn-primary btn-full open-project-btn" data-id="${p.id}" style="margin-top: 10px;">
-            Open Board
-          </button>
-        </div>
-      </div>`
-      )
-      .join("");
-
-    projectsGrid.querySelectorAll(".open-project-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        navigate(`#/projects/${btn.dataset.id}`);
-      });
-    });
+    state.projects = res.projects || [];
+    renderProjectsGrid();
   } catch (err) {
     dashError.textContent = err.message;
     dashError.classList.remove("hidden");

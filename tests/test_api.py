@@ -152,3 +152,9 @@ def test_full_collaboration_flow():
 
     del_charlie = client.delete(f"/api/admin/users/{charlie['user']['id']}", headers=alice_hdr)
     assert del_charlie.status_code == 200
+
+
+def test_static_assets_served():
+    for path in ["/", "/static/css/styles.css", "/static/js/app.js", "/static/js/ui.js", "/static/js/board.js"]:
+        res = client.get(path)
+        assert res.status_code == 200, f"Failed to serve {path}"

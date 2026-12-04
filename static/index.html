@@ -8,10 +8,16 @@
 </head>
 <body>
   <!-- Auth View -->
-  <section id="auth-view" class="auth-page hidden">
+  <section id="auth-view" class="auth-page hidden" aria-labelledby="auth-title">
     <div class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-mark" aria-hidden="true">PM</span>
+        <span class="brand-name">Project Manager — Collaboration</span>
+      </div>
       <h1 id="auth-title">Sign In</h1>
-      <div id="auth-error" class="alert alert-error hidden"></div>
+      <p id="auth-subtitle" class="auth-subtitle">Access your team's Kanban workspaces</p>
+      <div id="auth-error" class="alert alert-error hidden" role="alert" aria-live="polite"></div>
+
       <form id="auth-form" class="form-stack" autocomplete="off">
         <div id="name-group" class="form-group hidden">
           <label for="auth-name">Full Name</label>
@@ -23,10 +29,24 @@
         </div>
         <div class="form-group">
           <label for="auth-password">Password</label>
-          <input id="auth-password" type="password" placeholder="At least 6 characters" autocomplete="new-password" required />
+          <div class="input-with-action">
+            <input
+              id="auth-password"
+              type="password"
+              placeholder="At least 6 characters"
+              autocomplete="new-password"
+              minlength="6"
+              required
+            />
+            <button id="toggle-password-btn" type="button" class="input-action-btn" aria-label="Show password">
+              Show
+            </button>
+          </div>
+          <p id="password-hint" class="form-hint hidden">Must be at least 6 characters.</p>
         </div>
         <button id="auth-submit" type="submit" class="btn btn-primary btn-full">Sign in</button>
       </form>
+
       <p class="auth-switch">
         <span id="auth-switch-text">Don't have an account?</span>
         <button id="auth-switch-btn" type="button" class="link-btn">Sign up</button>
@@ -35,49 +55,64 @@
   </section>
 
   <!-- Dashboard View -->
-  <section id="dashboard-view" class="page hidden">
-    <div class="container">
-      <header class="dash-header">
+  <section id="dashboard-view" class="page hidden" aria-label="Projects Dashboard">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand-mark" aria-hidden="true">PM</span>
+        <span class="topbar-title">Workspace</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="open-admin-btn" class="btn btn-secondary btn-sm hidden" type="button">Admin Dashboard</button>
+        <button id="dash-logout-btn" class="btn btn-ghost btn-sm" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="dash-intro">
         <div>
           <h1>Projects</h1>
           <p id="welcome-text" class="subtitle">Welcome back</p>
         </div>
-        <div class="header-actions">
-          <button id="open-admin-btn" class="btn btn-secondary hidden">Admin Dashboard</button>
-          <button id="dash-logout-btn" class="btn btn-ghost">Sign out</button>
+      </div>
+
+      <div id="dash-error" class="alert alert-error hidden" role="alert" aria-live="polite"></div>
+
+      <div class="dash-controls">
+        <form id="create-project-form" class="create-project-bar">
+          <label for="project-name-input" class="sr-only">Project name</label>
+          <input id="project-name-input" type="text" placeholder="New project name..." required />
+          <label for="project-desc-input" class="sr-only">Project description</label>
+          <input id="project-desc-input" type="text" placeholder="Description (optional)" />
+          <button id="create-project-btn" type="submit" class="btn btn-primary">+ Create Project</button>
+        </form>
+        <div class="search-input-wrap">
+          <label for="project-search-input" class="sr-only">Filter projects</label>
+          <input id="project-search-input" type="search" placeholder="Filter projects..." />
         </div>
-      </header>
-
-      <div id="dash-error" class="alert alert-error hidden"></div>
-
-      <form id="create-project-form" class="create-project-bar">
-        <input id="project-name-input" type="text" placeholder="Project name" required />
-        <input id="project-desc-input" type="text" placeholder="Description (optional)" />
-        <button type="submit" class="btn btn-primary">+ Create</button>
-      </form>
+      </div>
 
       <div id="projects-grid" class="projects-grid"></div>
-    </div>
+    </main>
   </section>
 
   <!-- Admin Dashboard View -->
-  <section id="admin-view" class="page hidden">
-    <div class="container">
-      <header class="dash-header">
-        <div class="board-header-left">
-          <button id="admin-back-btn" class="btn btn-ghost btn-sm">&larr; Projects</button>
-          <div>
-            <h1>Admin Dashboard</h1>
-            <p class="subtitle">Centralized overview of all users and all projects</p>
-          </div>
+  <section id="admin-view" class="page hidden" aria-label="Admin Dashboard">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="admin-back-btn" class="btn btn-ghost btn-sm" type="button">&larr; Projects</button>
+        <div>
+          <h1 class="topbar-title">Admin Dashboard</h1>
         </div>
-        <div class="header-actions">
-          <button id="admin-refresh-btn" class="btn btn-secondary btn-sm">Refresh</button>
-          <button id="admin-logout-btn" class="btn btn-ghost btn-sm">Sign out</button>
-        </div>
-      </header>
+      </div>
+      <div class="topbar-actions">
+        <button id="admin-refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+        <button id="admin-logout-btn" class="btn btn-ghost btn-sm" type="button">Sign out</button>
+      </div>
+    </header>
 
-      <div id="admin-error" class="alert alert-error hidden"></div>
+    <main class="container">
+      <p class="subtitle" style="margin-bottom: 16px;">Centralized overview of all users and all projects</p>
+      <div id="admin-error" class="alert alert-error hidden" role="alert" aria-live="polite"></div>
 
       <div class="stats-grid">
         <div class="stat-card">
@@ -98,12 +133,15 @@
         </div>
       </div>
 
+      <div id="admin-status-breakdown" class="status-breakdown"></div>
+
       <div class="admin-toolbar">
+        <label for="admin-search-input" class="sr-only">Filter users or projects</label>
         <input id="admin-search-input" type="search" placeholder="Filter users or projects by name or email..." />
-        <div class="admin-tabs">
-          <button id="tab-all-btn" class="btn btn-primary btn-sm" type="button">All</button>
-          <button id="tab-users-btn" class="btn btn-secondary btn-sm" type="button">Users</button>
-          <button id="tab-projects-btn" class="btn btn-secondary btn-sm" type="button">Projects</button>
+        <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+          <button id="tab-all-btn" class="btn btn-primary btn-sm" type="button" role="tab">All</button>
+          <button id="tab-users-btn" class="btn btn-secondary btn-sm" type="button" role="tab">Users</button>
+          <button id="tab-projects-btn" class="btn btn-secondary btn-sm" type="button" role="tab">Projects</button>
         </div>
       </div>
 
@@ -151,38 +189,59 @@
           </table>
         </div>
       </div>
-    </div>
+    </main>
   </section>
 
   <!-- Project Board View -->
-  <section id="project-view" class="page hidden">
-    <header class="board-header">
-      <div class="board-header-left">
-        <button id="back-to-dash-btn" class="btn btn-ghost btn-sm">&larr; Projects</button>
+  <section id="project-view" class="page hidden" aria-label="Project Kanban Workspace">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="back-to-dash-btn" class="btn btn-ghost btn-sm" type="button">&larr; Projects</button>
         <div>
-          <h1 id="board-project-name">Project</h1>
-          <div class="board-meta">
-            <span class="status-dot"></span>
-            <span id="board-member-count">0 members</span>
+          <h1 id="board-project-name" class="topbar-title">Project</h1>
+          <div class="board-meta-bar">
+            <span id="board-role-badge" class="badge role-member">member</span>
+            <button id="board-members-btn" class="link-btn" type="button" style="font-size: 12px;">
+              <span id="board-member-count">0 members</span>
+            </button>
+            <span id="ws-status-pill" class="ws-status reconnecting" aria-live="polite">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="ws-status-text">Connecting...</span>
+            </span>
           </div>
         </div>
       </div>
-      <div class="board-header-actions">
-        <button id="open-member-modal-btn" class="btn btn-secondary btn-sm">+ Member</button>
-        <button id="open-new-task-btn" class="btn btn-primary btn-sm">+ Add Task</button>
-        <button id="board-logout-btn" class="btn btn-ghost btn-sm">Sign out</button>
+      <div class="topbar-actions">
+        <button id="open-member-modal-btn" class="btn btn-secondary btn-sm" type="button">+ Members</button>
+        <button id="open-new-task-btn" class="btn btn-primary btn-sm" type="button">+ Add Task</button>
+        <button id="board-logout-btn" class="btn btn-ghost btn-sm" type="button">Sign out</button>
       </div>
     </header>
 
-    <div id="board-error" class="alert alert-error board-alert hidden"></div>
+    <div class="board-toolbar">
+      <div class="board-filters">
+        <label for="board-search-input" class="sr-only">Search tasks</label>
+        <input id="board-search-input" type="search" placeholder="Search tasks..." />
+        <label for="board-priority-filter" class="sr-only">Filter by priority</label>
+        <select id="board-priority-filter">
+          <option value="">All priorities</option>
+          <option value="high">High priority</option>
+          <option value="medium">Medium priority</option>
+          <option value="low">Low priority</option>
+        </select>
+      </div>
+      <span id="board-task-summary" class="muted">0 tasks</span>
+    </div>
+
+    <div id="board-error" class="alert alert-error board-alert hidden" role="alert" aria-live="polite"></div>
 
     <main class="board-layout">
-      <div id="kanban-board" class="kanban-board"></div>
+      <div id="kanban-board" class="kanban-board" aria-label="Kanban Board"></div>
 
-      <aside class="collab-panel">
+      <aside class="collab-panel" aria-label="Live Collaboration Panel">
         <div class="collab-header">
           <h3>Collaboration</h3>
-          <span class="status-dot pulse"></span>
+          <span class="muted" id="collab-room-label">Live room</span>
         </div>
 
         <div class="collab-section">
@@ -192,7 +251,7 @@
           </div>
         </div>
 
-        <div id="typing-indicator" class="typing-box hidden"></div>
+        <div id="typing-indicator" class="typing-box hidden" aria-live="polite"></div>
 
         <div class="collab-section activity-section">
           <h4>Activity</h4>
@@ -205,12 +264,13 @@
   </section>
 
   <!-- Task Create/Edit Modal -->
-  <div id="task-modal-backdrop" class="modal-backdrop hidden">
+  <div id="task-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
     <div class="modal">
       <div class="modal-header">
         <h2 id="task-modal-title">New Task</h2>
-        <button id="task-modal-close" class="icon-btn" type="button">&times;</button>
+        <button id="task-modal-close" class="icon-btn" type="button" aria-label="Close task dialog">&times;</button>
       </div>
+      <div id="task-modal-error" class="alert alert-error hidden" role="alert"></div>
       <form id="task-form" class="form-stack">
         <div class="form-group">
           <label for="task-title-input">Title</label>
@@ -261,38 +321,61 @@
         <h3>Comments</h3>
         <div id="comments-list" class="comments-list"></div>
         <form id="comment-form" class="comment-form">
+          <label for="comment-input" class="sr-only">Comment message</label>
           <input id="comment-input" type="text" placeholder="Add a comment..." required />
-          <button type="submit" class="btn btn-secondary btn-sm">Send</button>
+          <button id="comment-submit-btn" type="submit" class="btn btn-secondary btn-sm">Send</button>
         </form>
       </div>
     </div>
   </div>
 
-  <!-- Add Member Modal -->
-  <div id="member-modal-backdrop" class="modal-backdrop hidden">
+  <!-- Project Members & Invite Modal -->
+  <div id="member-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="member-modal-title">
     <div class="modal modal-sm">
       <div class="modal-header">
-        <h2>Add Project Member</h2>
-        <button id="member-modal-close" class="icon-btn" type="button">&times;</button>
+        <h2 id="member-modal-title">Project Members</h2>
+        <button id="member-modal-close" class="icon-btn" type="button" aria-label="Close members dialog">&times;</button>
       </div>
-      <div id="member-error" class="alert alert-error hidden"></div>
-      <form id="member-form" class="form-stack">
-        <div class="form-group">
-          <label for="member-email-input">User Email</label>
-          <input id="member-email-input" type="email" placeholder="teammate@example.com" required />
-        </div>
-        <div class="form-group">
-          <label for="member-role-select">Role</label>
-          <select id="member-role-select">
-            <option value="member" selected>Member</option>
-            <option value="admin">Admin</option>
-            <option value="viewer">Viewer</option>
-          </select>
-        </div>
-        <button type="submit" class="btn btn-primary btn-full">Add Member</button>
-      </form>
+
+      <div id="project-members-list" class="members-list"></div>
+
+      <div id="invite-member-section">
+        <div id="member-error" class="alert alert-error hidden" role="alert"></div>
+        <form id="member-form" class="form-stack">
+          <div class="form-group">
+            <label for="member-email-input">Invite by Email</label>
+            <input id="member-email-input" type="email" placeholder="teammate@example.com" required />
+          </div>
+          <div class="form-group">
+            <label for="member-role-select">Role</label>
+            <select id="member-role-select">
+              <option value="member" selected>Member (create, edit, move, comment)</option>
+              <option value="admin">Admin (full task & member control)</option>
+              <option value="viewer">Viewer (read-only access)</option>
+            </select>
+          </div>
+          <button id="member-submit-btn" type="submit" class="btn btn-primary btn-full">Add Member</button>
+        </form>
+      </div>
     </div>
   </div>
+
+  <!-- Accessible Confirmation Modal -->
+  <div id="confirm-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="confirm-modal-title">Confirm Action</h2>
+        <button id="confirm-modal-close" class="icon-btn" type="button" aria-label="Close confirmation dialog">&times;</button>
+      </div>
+      <p id="confirm-modal-message" class="subtitle" style="margin-bottom: 20px;"></p>
+      <div class="modal-actions">
+        <button id="confirm-cancel-btn" type="button" class="btn btn-secondary btn-full">Cancel</button>
+        <button id="confirm-ok-btn" type="button" class="btn btn-danger-solid btn-full">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <script type="module" src="/static/js/app.js"></script>
 </body>
