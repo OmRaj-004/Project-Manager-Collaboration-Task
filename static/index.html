@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Manager — Collaboration</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <!-- Auth View -->
+  <section id="auth-view" class="auth-page hidden">
+    <div class="auth-card">
+      <h1 id="auth-title">Sign In</h1>
+      <div id="auth-error" class="alert alert-error hidden"></div>
+      <form id="auth-form" class="form-stack">
+        <div id="name-group" class="form-group hidden">
+          <label for="auth-name">Full Name</label>
+          <input id="auth-name" type="text" placeholder="Jane Doe" />
+        </div>
+        <div class="form-group">
+          <label for="auth-email">Email</label>
+          <input id="auth-email" type="email" placeholder="jane@example.com" required />
+        </div>
+        <div class="form-group">
+          <label for="auth-password">Password</label>
+          <input id="auth-password" type="password" placeholder="At least 6 characters" required />
+        </div>
+        <button id="auth-submit" type="submit" class="btn btn-primary btn-full">Sign in</button>
+      </form>
+      <p class="auth-switch">
+        <span id="auth-switch-text">Don't have an account?</span>
+        <button id="auth-switch-btn" type="button" class="link-btn">Sign up</button>
+      </p>
+    </div>
+  </section>
+
+  <!-- Dashboard View -->
+  <section id="dashboard-view" class="page hidden">
+    <div class="container">
+      <header class="dash-header">
+        <div>
+          <h1>Projects</h1>
+          <p id="welcome-text" class="subtitle">Welcome back</p>
+        </div>
+        <button id="dash-logout-btn" class="btn btn-ghost">Sign out</button>
+      </header>
+
+      <div id="dash-error" class="alert alert-error hidden"></div>
+
+      <form id="create-project-form" class="create-project-bar">
+        <input id="project-name-input" type="text" placeholder="Project name" required />
+        <input id="project-desc-input" type="text" placeholder="Description (optional)" />
+        <button type="submit" class="btn btn-primary">+ Create</button>
+      </form>
+
+      <div id="projects-grid" class="projects-grid"></div>
+    </div>
+  </section>
+
+  <!-- Project Board View -->
+  <section id="project-view" class="page hidden">
+    <header class="board-header">
+      <div class="board-header-left">
+        <button id="back-to-dash-btn" class="btn btn-ghost btn-sm">&larr; Projects</button>
+        <div>
+          <h1 id="board-project-name">Project</h1>
+          <div class="board-meta">
+            <span class="status-dot"></span>
+            <span id="board-member-count">0 members</span>
+          </div>
+        </div>
+      </div>
+      <div class="board-header-actions">
+        <button id="open-member-modal-btn" class="btn btn-secondary btn-sm">+ Member</button>
+        <button id="open-new-task-btn" class="btn btn-primary btn-sm">+ Add Task</button>
+        <button id="board-logout-btn" class="btn btn-ghost btn-sm">Sign out</button>
+      </div>
+    </header>
+
+    <div id="board-error" class="alert alert-error board-alert hidden"></div>
+
+    <main class="board-layout">
+      <div id="kanban-board" class="kanban-board"></div>
+
+      <aside class="collab-panel">
+        <div class="collab-header">
+          <h3>Collaboration</h3>
+          <span class="status-dot pulse"></span>
+        </div>
+
+        <div class="collab-section">
+          <h4>Online (<span id="online-count">0</span>)</h4>
+          <div id="online-users-list" class="online-list">
+            <p class="muted">No one else online</p>
+          </div>
+        </div>
+
+        <div id="typing-indicator" class="typing-box hidden"></div>
+
+        <div class="collab-section activity-section">
+          <h4>Activity</h4>
+          <div id="activity-list" class="activity-list">
+            <p class="muted">No activity yet</p>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </section>
+
+  <!-- Task Create/Edit Modal -->
+  <div id="task-modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="task-modal-title">New Task</h2>
+        <button id="task-modal-close" class="icon-btn" type="button">&times;</button>
+      </div>
+      <form id="task-form" class="form-stack">
+        <div class="form-group">
+          <label for="task-title-input">Title</label>
+          <input id="task-title-input" type="text" required />
+        </div>
+        <div class="form-group">
+          <label for="task-desc-input">Description</label>
+          <textarea id="task-desc-input" rows="3"></textarea>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="task-status-select">Status</label>
+            <select id="task-status-select">
+              <option value="todo">To Do</option>
+              <option value="in_progress">In Progress</option>
+              <option value="in_review">In Review</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="task-priority-select">Priority</label>
+            <select id="task-priority-select">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="task-assignee-select">Assignee</label>
+            <select id="task-assignee-select">
+              <option value="">Unassigned</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="task-due-input">Due Date</label>
+            <input id="task-due-input" type="date" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="task-delete-btn" type="button" class="btn btn-danger hidden">Delete</button>
+          <button id="task-save-btn" type="submit" class="btn btn-primary btn-full">Create Task</button>
+        </div>
+      </form>
+
+      <div id="task-comments-section" class="comments-section hidden">
+        <h3>Comments</h3>
+        <div id="comments-list" class="comments-list"></div>
+        <form id="comment-form" class="comment-form">
+          <input id="comment-input" type="text" placeholder="Add a comment..." required />
+          <button type="submit" class="btn btn-secondary btn-sm">Send</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Member Modal -->
+  <div id="member-modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2>Add Project Member</h2>
+        <button id="member-modal-close" class="icon-btn" type="button">&times;</button>
+      </div>
+      <div id="member-error" class="alert alert-error hidden"></div>
+      <form id="member-form" class="form-stack">
+        <div class="form-group">
+          <label for="member-email-input">User Email</label>
+          <input id="member-email-input" type="email" placeholder="teammate@example.com" required />
+        </div>
+        <div class="form-group">
+          <label for="member-role-select">Role</label>
+          <select id="member-role-select">
+            <option value="member" selected>Member</option>
+            <option value="admin">Admin</option>
+            <option value="viewer">Viewer</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Add Member</button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>
