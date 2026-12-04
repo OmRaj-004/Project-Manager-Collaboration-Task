@@ -7,8 +7,10 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from sqlalchemy import text
+from app.auth import hash_password
 from app.config import settings
-from app.database import Base, engine
+from app.database import Base, SessionLocal, engine
+from app.models import User
 from app.routes import admin, auth, comments, projects, tasks, ws
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
@@ -23,6 +25,26 @@ async def lifespan(_app: FastAPI):
             conn.execute(
                 text("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE;")
             )
+
+    db = SessionLocal()
+    try:
+        if not db.query(User).filter(User.is_admin.is_(True)).first():
+            admin_email = settings.ADMIN_EMAIL.strip().lower()
+            existing = db.query(User).filter(User.email == admin_email).first()
+            if existing:
+                existing.is_admin = True
+            else:
+                db.add(
+                    User(
+                        name=settings.ADMIN_NAME,
+                        email=admin_email,
+                        password_hash=hash_password(settings.ADMIN_PASSWORD),
+                        is_admin=True,
+                    )
+                )
+            db.commit()
+    finally:
+        db.close()
     yield
 
 
