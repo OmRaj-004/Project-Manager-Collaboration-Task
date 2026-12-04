@@ -22,7 +22,12 @@ class UserOut(BaseModel):
     name: str
     email: str
     avatar: str = ""
+    is_admin: bool = False
     created_at: Optional[datetime] = None
+
+
+class AdminUserRoleUpdate(BaseModel):
+    is_admin: bool
 
 
 # --- Project ---

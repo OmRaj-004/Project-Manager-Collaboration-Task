@@ -55,3 +55,14 @@ export const commentAPI = {
   create: (taskId, payload) =>
     request(`/comments/${taskId}`, { method: "POST", body: JSON.stringify(payload) }),
 };
+
+export const adminAPI = {
+  overview: () => request("/admin/overview"),
+  setUserAdmin: (userId, isAdmin) =>
+    request(`/admin/users/${userId}/admin`, {
+      method: "PATCH",
+      body: JSON.stringify({ is_admin: isAdmin }),
+    }),
+  deleteUser: (userId) => request(`/admin/users/${userId}`, { method: "DELETE" }),
+  deleteProject: (projectId) => request(`/admin/projects/${projectId}`, { method: "DELETE" }),
+};

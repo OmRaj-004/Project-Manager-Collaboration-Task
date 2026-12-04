@@ -51,7 +51,9 @@ def serialize_task(task: Task) -> dict:
     ).model_dump(mode="json")
 
 
-def get_authorized_project(project_id: int, user_id: int, db: Session) -> Project:
+def get_authorized_project(
+    project_id: int, user_id: int, db: Session, allow_admin: bool = False
+) -> Project:
     project = (
         db.query(Project)
         .options(joinedload(Project.members).joinedload(ProjectMember.user))
@@ -61,6 +63,10 @@ def get_authorized_project(project_id: int, user_id: int, db: Session) -> Projec
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     if not project.is_member(user_id):
+        if allow_admin:
+            user = db.query(User).filter(User.id == user_id).first()
+            if user and user.is_admin:
+                return project
         raise HTTPException(status_code=403, detail="Access denied")
     return project
 
@@ -107,7 +113,7 @@ def get_project(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    project = get_authorized_project(project_id, current_user.id, db)
+    project = get_authorized_project(project_id, current_user.id, db, allow_admin=True)
     return {"project": serialize_project(project)}
 
 
@@ -151,7 +157,7 @@ def get_project_tasks(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    get_authorized_project(project_id, current_user.id, db)
+    get_authorized_project(project_id, current_user.id, db, allow_admin=True)
     tasks = (
         db.query(Task)
         .options(joinedload(Task.assignee))

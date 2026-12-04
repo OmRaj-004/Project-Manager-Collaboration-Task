@@ -125,3 +125,30 @@ def test_full_collaboration_flow():
     assert bob_del.status_code == 403
     alice_del = client.delete(f"/api/tasks/{t2['id']}", headers=alice_hdr)
     assert alice_del.status_code == 200
+
+    # 10. Admin Dashboard overview & permissions (first user Alice is admin)
+    assert alice["user"]["is_admin"] is True
+    assert bob["user"]["is_admin"] is False
+
+    bob_admin = client.get("/api/admin/overview", headers=bob_hdr)
+    assert bob_admin.status_code == 403
+
+    overview = client.get("/api/admin/overview", headers=alice_hdr)
+    assert overview.status_code == 200
+    data = overview.json()
+    assert data["stats"]["total_users"] == 3
+    assert data["stats"]["total_projects"] == 1
+    assert data["stats"]["total_tasks"] == 1
+    assert data["stats"]["total_comments"] == 1
+
+    # Promote Bob to admin, then delete Charlie
+    promo = client.patch(
+        f"/api/admin/users/{bob['user']['id']}/admin",
+        json={"is_admin": True},
+        headers=alice_hdr,
+    )
+    assert promo.status_code == 200
+    assert promo.json()["user"]["is_admin"] is True
+
+    del_charlie = client.delete(f"/api/admin/users/{charlie['user']['id']}", headers=alice_hdr)
+    assert del_charlie.status_code == 200

@@ -1,4 +1,5 @@
 import { authAPI, projectAPI } from "./api.js";
+import { AdminController } from "./admin.js";
 import { BoardController } from "./board.js";
 import { escapeHtml } from "./modal.js";
 
@@ -9,6 +10,7 @@ const state = {
 
 const authView = document.getElementById("auth-view");
 const dashboardView = document.getElementById("dashboard-view");
+const adminView = document.getElementById("admin-view");
 const projectView = document.getElementById("project-view");
 
 const authTitle = document.getElementById("auth-title");
@@ -22,6 +24,7 @@ const authSwitchText = document.getElementById("auth-switch-text");
 const authSwitchBtn = document.getElementById("auth-switch-btn");
 
 const welcomeText = document.getElementById("welcome-text");
+const openAdminBtn = document.getElementById("open-admin-btn");
 const dashError = document.getElementById("dash-error");
 const projectsGrid = document.getElementById("projects-grid");
 
@@ -31,9 +34,19 @@ const board = new BoardController({
   onBack: () => navigate("#/"),
 });
 
+const admin = new AdminController({
+  getUser: () => state.user,
+  onLogout: logout,
+  onBack: () => navigate("#/"),
+  onOpenProject: (id) => navigate(`#/projects/${id}`),
+});
+
+openAdminBtn.addEventListener("click", () => navigate("#/admin"));
+
 function showView(view) {
   authView.classList.add("hidden");
   dashboardView.classList.add("hidden");
+  adminView.classList.add("hidden");
   projectView.classList.add("hidden");
   view.classList.remove("hidden");
 }
@@ -113,6 +126,7 @@ document.getElementById("create-project-form").addEventListener("submit", async 
 async function loadDashboard() {
   showView(dashboardView);
   welcomeText.textContent = `Welcome back, ${state.user?.name || "User"}`;
+  openAdminBtn.classList.toggle("hidden", !state.user?.is_admin);
   dashError.classList.add("hidden");
 
   try {
@@ -171,7 +185,14 @@ async function handleRoute() {
   }
 
   const projectMatch = hash.match(/^#\/projects\/(\d+)$/);
-  if (projectMatch) {
+  if (hash === "#/admin") {
+    if (!state.user?.is_admin) {
+      navigate("#/");
+      return;
+    }
+    showView(adminView);
+    await admin.load();
+  } else if (projectMatch) {
     showView(projectView);
     await board.load(Number(projectMatch[1]));
   } else if (hash === "#/login") {

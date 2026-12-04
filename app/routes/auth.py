@@ -14,10 +14,12 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=400, detail="Email already registered")
 
+    is_first_user = db.query(User).count() == 0
     user = User(
         name=payload.name.strip(),
         email=email,
         password_hash=hash_password(payload.password),
+        is_admin=is_first_user,
     )
     db.add(user)
     db.commit()

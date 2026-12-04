@@ -6,9 +6,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from sqlalchemy import text
 from app.config import settings
 from app.database import Base, engine
-from app.routes import auth, comments, projects, tasks, ws
+from app.routes import admin, auth, comments, projects, tasks, ws
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
@@ -17,6 +18,11 @@ STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 async def lifespan(_app: FastAPI):
     # Create PostgreSQL tables if they do not exist yet
     Base.metadata.create_all(bind=engine)
+    if engine.dialect.name == "postgresql":
+        with engine.begin() as conn:
+            conn.execute(
+                text("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE;")
+            )
     yield
 
 
@@ -40,6 +46,7 @@ app.include_router(auth.router)
 app.include_router(projects.router)
 app.include_router(tasks.router)
 app.include_router(comments.router)
+app.include_router(admin.router)
 app.include_router(ws.router)
 
 if STATIC_DIR.exists():
