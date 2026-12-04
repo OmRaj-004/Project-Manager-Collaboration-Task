@@ -14,6 +14,7 @@ const adminView = document.getElementById("admin-view");
 const projectView = document.getElementById("project-view");
 
 const authTitle = document.getElementById("auth-title");
+const authForm = document.getElementById("auth-form");
 const authError = document.getElementById("auth-error");
 const nameGroup = document.getElementById("name-group");
 const authName = document.getElementById("auth-name");
@@ -51,10 +52,19 @@ function showView(view) {
   view.classList.remove("hidden");
 }
 
+function resetAuthForm() {
+  authForm.reset();
+  authName.value = "";
+  authEmail.value = "";
+  authPassword.value = "";
+  authError.classList.add("hidden");
+}
+
 function logout() {
   localStorage.removeItem("token");
   state.user = null;
   board.cleanup();
+  resetAuthForm();
   navigate("#/login");
 }
 
@@ -91,6 +101,7 @@ document.getElementById("auth-form").addEventListener("submit", async (e) => {
     }
     localStorage.setItem("token", res.token);
     state.user = res.user;
+    resetAuthForm();
     navigate("#/");
   } catch (err) {
     authError.textContent = err.message;
