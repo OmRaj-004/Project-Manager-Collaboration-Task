@@ -1,4 +1,4 @@
-# Graph Report - Project Manager Collaboration Task  (2026-12-16)
+# Graph Report - Project Manager Collaboration Task  (2026-12-25)
 
 ## Corpus Check
 - 28 files · ~38,762 words
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `47a12cbe`
+- Built from commit: `a7ee22bc`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -29,8 +29,8 @@
 ## God Nodes (most connected - your core abstractions)
 1. `User` - 33 edges
 2. `Task` - 18 edges
-3. `get_authorized_project()` - 17 edges
-4. `BoardController` - 17 edges
+3. `BoardController` - 17 edges
+4. `get_authorized_project()` - 17 edges
 5. `Project` - 14 edges
 6. `ModalController` - 14 edges
 7. `escapeHtml()` - 14 edges
@@ -39,16 +39,16 @@
 10. `confirmDialog()` - 10 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `get_current_user()` --uses--> `User`  [INFERRED]
-  app/auth.py → app/models.py
+- `create_comment()` --uses--> `Task`  [INFERRED]
+  app/routes/comments.py → app/models.py
+- `list_comments()` --uses--> `Task`  [INFERRED]
+  app/routes/comments.py → app/models.py
 - `get_current_admin()` --uses--> `User`  [INFERRED]
+  app/auth.py → app/models.py
+- `get_current_user()` --uses--> `User`  [INFERRED]
   app/auth.py → app/models.py
 - `login()` --uses--> `User`  [INFERRED]
   app/routes/auth.py → app/models.py
-- `me()` --uses--> `User`  [INFERRED]
-  app/routes/auth.py → app/models.py
-- `create_comment()` --uses--> `User`  [INFERRED]
-  app/routes/comments.py → app/models.py
 
 ## Import Cycles
 - None detected.
